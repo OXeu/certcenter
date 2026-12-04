@@ -8,6 +8,7 @@
   "exclude": [
     "web/ui/src/main.ts",
     "web/ui/__tests__/*components.test.ts",
+    "web/ui/__tests__/operation-logs.test.ts",
     "web/ui/__tests__/dropdown.test.ts"
   ]
 }

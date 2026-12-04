@@ -29,7 +29,9 @@ export type Job = {
   policy_id: string
   action: string
   status: string
+  automatic?: boolean
   created_at: string
+  updated_at?: string
 }
 export type Event = {
   id: number

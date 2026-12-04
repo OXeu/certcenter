@@ -5,6 +5,7 @@ import NavigationLink from '@oxeu/center-common/ui/NavigationLink.vue'
 import { computed, onMounted, onUnmounted } from 'vue'
 import DialogPanel from './DialogPanel.vue'
 import DangerActions from './DangerActions.vue'
+import OperationLogs from './OperationLogs.vue'
 import { createCertificateWorkspace } from './workspace.ts'
 import type { PageData } from './data.ts'
 import type { PageContext } from './page.ts'
@@ -199,54 +200,14 @@ onUnmounted(() => {
       </table>
     </div>
 
-    <div v-if="state.tab === 'logs'" class="page-sections">
-      <div class="card table-scroll results-card">
-        <table class="table" :aria-label="msg('cert.jobs')">
-          <thead>
-            <tr>
-              <th>{{ msg('cert.job') }}</th>
-              <th>{{ msg('cert.policy') }}</th>
-              <th>{{ msg('common.actions') }}</th>
-              <th>{{ msg('cert.status') }}</th>
-              <th>{{ msg('cert.time') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="job in state.detail.jobs" :key="job.id">
-              <td class="ui-numeric" :data-label="msg('cert.job')">{{ job.id }}</td>
-              <td :data-label="msg('cert.policy')">{{ job.policy_id }}</td>
-              <td :data-label="msg('common.actions')">{{ msg(`cert.${job.action}`) }}</td>
-              <td :data-label="msg('cert.status')">{{ msg(`cert.${job.status}`) }}</td>
-              <td class="ui-numeric" :data-label="msg('cert.time')">{{ date(job.created_at) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="card table-scroll results-card">
-        <table class="table" :aria-label="msg('cert.logs')">
-          <thead>
-            <tr>
-              <th>{{ msg('cert.time') }}</th>
-              <th>{{ msg('cert.job') }}</th>
-              <th>{{ msg('cert.stage') }}</th>
-              <th>{{ msg('cert.upstreams') }}</th>
-              <th>{{ msg('cert.message') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="event in state.detail.events" :key="event.id">
-              <td class="ui-numeric" :data-label="msg('cert.time')">
-                {{ date(event.created_at) }}
-              </td>
-              <td class="ui-numeric" :data-label="msg('cert.job')">{{ event.job_id }}</td>
-              <td :data-label="msg('cert.stage')">{{ msg(`cert.${event.stage}`) }}</td>
-              <td :data-label="msg('cert.upstreams')">{{ event.target }}</td>
-              <td :data-label="msg('cert.message')">{{ event.message }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <OperationLogs
+      v-if="state.tab === 'logs'"
+      :jobs="state.detail.jobs"
+      :events="state.detail.events"
+      :policies="policies"
+      :lang="data.lang"
+      :msg="msg"
+    />
   </template>
   <DialogPanel v-if="form.open" :form="form" :msg="msg" />
 </template>
