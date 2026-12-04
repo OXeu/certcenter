@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .ink, .ink-soft { fill: #111115; }
+    .accent { fill: #15803d; }
+
+    @media (prefers-color-scheme: dark) {
+      .ink, .ink-soft { fill: #f4f4f6; }
+      .accent { fill: #34d399; }
+    }
+  </style>
+  <path class="ink-soft" fill-opacity="0.34" d="M8 18l7 4-4 8-3-3-6 1z M24 18l-7 4 4 8 3-3 6 1z" />
+  <path class="ink" fill-rule="evenodd" d="M16 2a11 11 0 1 0 0 22 11 11 0 1 0 0-22z M16 5.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 1 0 0-15z" />
+  <path class="accent" d="m10.7 14.2 2.4-2.4 1.55 1.55 4.25-4.25 2.4 2.4-6.65 6.65z" />
+</svg>
