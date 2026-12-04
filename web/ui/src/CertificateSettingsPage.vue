@@ -18,46 +18,42 @@ const encryption = computed(() =>
 onMounted(refresh)
 </script>
 <template>
-  <div class="flex flex-wrap items-center gap-3">
+  <div class="page-toolbar settings-toolbar">
     <Button :disabled="state.busy" @click="refresh" variant="secondary">
       {{ msg('common.refresh') }}
     </Button>
     <span v-if="state.settings" class="badge">{{ activation }}</span>
   </div>
-  <p class="text-sm text-muted-foreground">{{ msg('settings.help') }}</p>
-  <div v-if="state.settings" class="grid min-w-0 gap-3.5">
+  <p class="page-help">{{ msg('settings.help') }}</p>
+  <div v-if="state.settings" class="page-sections">
     <section
       v-for="section in settingsSections"
       :key="section"
-      class="card space-y-3"
+      class="card settings-card"
       :aria-label="msg(`settings.${section}`)"
     >
-      <div class="flex items-center justify-between gap-3">
-        <h2 class="text-base font-semibold">{{ msg(`settings.${section}`) }}</h2>
+      <div class="settings-card-header">
+        <h2 class="section-title">{{ msg(`settings.${section}`) }}</h2>
         <Button :disabled="unavailable" @click="edit(section)" variant="secondary">
           {{ msg('common.edit') }}
         </Button>
       </div>
-      <p class="text-sm text-muted-foreground">{{ msg(`settings.${section}Help`) }}</p>
-      <dl class="divide-y divide-divider">
-        <div
-          v-for="row in rows(section)"
-          :key="row.label"
-          class="grid gap-1 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-2 sm:gap-4"
-        >
-          <dt class="text-sm text-muted-foreground">{{ msg(row.label) }}</dt>
-          <dd class="min-w-0 whitespace-pre-wrap wrap-anywhere text-sm">
+      <p class="page-help">{{ msg(`settings.${section}Help`) }}</p>
+      <dl>
+        <div v-for="row in rows(section)" :key="row.label" class="setting-row">
+          <dt>{{ msg(row.label) }}</dt>
+          <dd>
             {{ row.value }}
           </dd>
         </div>
       </dl>
     </section>
-    <section class="card space-y-2" :aria-label="msg('settings.encryption')">
-      <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-base font-semibold">{{ msg('settings.encryption') }}</h2>
+    <section class="card encryption-card" :aria-label="msg('settings.encryption')">
+      <div class="page-toolbar">
+        <h2 class="section-title">{{ msg('settings.encryption') }}</h2>
         <span class="badge">{{ encryption }}</span>
       </div>
-      <p class="text-sm text-muted-foreground">{{ msg('settings.encryptionHelp') }}</p>
+      <p class="page-help">{{ msg('settings.encryptionHelp') }}</p>
     </section>
   </div>
   <DialogPanel v-if="form.open" :form="form" :msg="msg" />

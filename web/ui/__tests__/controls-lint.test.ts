@@ -58,14 +58,13 @@ describe('dropdown overlay rules', () => {
   })
   it.each([
     '.dropdown-panel { position: static; }',
-    '@media (max-width: 639px) { .table .dropdown-content { @apply static mt-1; } }',
+    '@media (max-width: 639px) { .table { .dropdown-content { position: static; } } }',
     '.dropdown-options { position: relative !important; }',
-    '.dropdown-panel { @apply sm:sticky; }',
-    '.dropdown-panel { @apply sm:[position:static]; }',
+    '.dropdown-panel { @media (min-width: 640px) { position: sticky; } }',
     '.dropdown-panel { all: initial; }',
     '.dropdown-panel { display: contents; }',
-  ])('rejects CSS overrides at every breakpoint: %s', (source) => {
-    expect(checkDropdownStyles(source)).toContain('dropdown-no-position-override')
+  ])('rejects Less overrides at every breakpoint: %s', (source) => {
+    expect(checkDropdownStyles(source, false, true)).toContain('dropdown-no-position-override')
   })
   it('requires fixed positioning and preserves parent overflow when opened', () => {
     expect(
@@ -82,7 +81,9 @@ describe('dropdown overlay rules', () => {
     ).toContain('dropdown-no-layout-toggle')
     expect(
       checkDropdownStyles(
-        readFileSync('.tmp/common/ui/theme.css', 'utf8') + readFileSync('web/ui/theme.css', 'utf8'),
+        readFileSync('.tmp/common/ui/theme.less', 'utf8') +
+          readFileSync('web/ui/theme.less', 'utf8'),
+        true,
         true,
       ),
     ).toEqual([])

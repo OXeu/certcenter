@@ -327,27 +327,13 @@ func TestVuePageContractAndEscaping(t *testing.T) {
 	if strings.Contains(raw, "OAuthSub") || strings.Contains(raw, "OAuthIssuer") {
 		t.Fatal("private model fields exposed")
 	}
-	matches := regexp.MustCompile(`/static/app/[^"]+\.(?:js|css)`).FindAllString(w.Body.String(), -1)
-	if len(matches) < 2 {
-		t.Fatal("missing hashed frontend assets")
+	html := w.Body.String()
+	matches := regexp.MustCompile(`/static/app/[^"]+-[\w-]+\.js`).FindAllString(html, -1)
+	styles := regexp.MustCompile(`/static/app/[^"]+-[\w-]+\.css`).FindAllString(html, -1)
+	if len(matches) == 0 || len(styles) == 0 {
+		t.Fatal("missing hashed frontend scripts or styles")
 	}
-	sprites := make(map[string]struct{})
-	for _, path := range matches {
-		if !strings.HasSuffix(path, ".css") {
-			continue
-		}
-		css := httptest.NewRecorder()
-		f.router.ServeHTTP(css, httptest.NewRequest(http.MethodGet, path, http.NoBody))
-		for _, sprite := range regexp.MustCompile(`/static/app/remixicon-[a-f0-9]{16}\.svg`).FindAllString(css.Body.String(), -1) {
-			sprites[sprite] = struct{}{}
-		}
-	}
-	if len(sprites) != 1 {
-		t.Fatalf("expected one hashed sprite URL in CSS, got %v", sprites)
-	}
-	for sprite := range sprites {
-		matches = append(matches, sprite)
-	}
+	matches = append(matches, styles...)
 	for _, path := range append(matches, "/static/brand/icon-32.webp", "/static/brand/icon-512.webp") {
 		asset := httptest.NewRecorder()
 		f.router.ServeHTTP(asset, httptest.NewRequest(http.MethodGet, path, http.NoBody))

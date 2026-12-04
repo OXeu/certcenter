@@ -4,8 +4,7 @@ import { parsePageData } from './data.ts'
 import { createPage } from './page.ts'
 import { pageRoutes } from './routes.ts'
 import App from './App.vue'
-import '../theme.css'
-import 'virtual:remixicon.css'
+import '../theme.less'
 
 const source = document.querySelector('#page-data')
 if (!source?.textContent) throw new Error('Missing page data')

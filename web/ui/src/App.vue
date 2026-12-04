@@ -36,7 +36,7 @@ onMounted(() => {
 })
 </script>
 <template>
-  <div :data-theme="theme" class="min-h-dvh bg-background text-foreground">
+  <div :data-theme="theme" class="certcenter-app">
     <ToastViewport />
     <PageHeader :data="data" :msg="msg" :title="title" :theme="theme" @toggle-theme="toggleTheme">
       <AuthCard

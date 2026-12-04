@@ -1,0 +1,224 @@
+@import '@oxeu/center-common/ui/theme.less';
+
+.certcenter-app {
+  min-height: 100dvh;
+  background: var(--color-background);
+  color: var(--color-foreground);
+}
+
+.workspace-skip-link {
+  &:not(:focus) {
+    .visually-hidden();
+  }
+
+  &:focus {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 50;
+    padding: 0.5rem;
+    background: var(--color-card);
+  }
+}
+
+.workspace-brand-image {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+}
+
+.workspace-page-title {
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.account-menu {
+  width: 14rem;
+  max-width: 100%;
+}
+
+.account-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  text-align: center;
+}
+
+.account-avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.account-name {
+  width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.account-role,
+.page-help,
+.provider-label,
+.setting-row dt {
+  color: var(--color-muted-foreground);
+}
+
+.account-menu-section {
+  border-top: 1px solid var(--color-divider);
+  padding-top: 0.25rem;
+
+  & + & {
+    margin-top: 0.25rem;
+  }
+}
+
+.page-toolbar,
+.dialog-actions,
+.scope-project-row,
+.settings-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.page-toolbar,
+.dialog-actions {
+  flex-wrap: wrap;
+}
+
+.dialog-actions {
+  justify-content: flex-end;
+}
+
+.settings-toolbar,
+.settings-card-header {
+  gap: 0.75rem;
+}
+
+.settings-card-header {
+  justify-content: space-between;
+}
+
+.page-sections {
+  display: grid;
+  min-width: 0;
+  gap: 0.875rem;
+}
+
+.page-help > p + p,
+.field-choices > * + * {
+  margin-top: 0.25rem;
+}
+
+.results-card {
+  padding: 0;
+}
+
+.result-name,
+.result-link,
+.scope-heading {
+  font-weight: 500;
+}
+
+.result-link:hover {
+  text-decoration: underline;
+}
+
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.delegation-card > * + *,
+.settings-card > * + *,
+.scope-section > * + *,
+.scope-card > * + * {
+  margin-top: 0.75rem;
+}
+
+.encryption-card > * + * {
+  margin-top: 0.5rem;
+}
+
+.delegation-record,
+.certificate-fingerprint {
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
+.certificate-fingerprint {
+  font-size: 0.75rem;
+}
+
+.setting-row {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 0.625rem;
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  & + & {
+    border-top: 1px solid var(--color-divider);
+  }
+}
+
+.setting-row dd,
+.result-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.drawer-form {
+  padding-bottom: 0.75rem;
+
+  > * + * {
+    margin-top: 1rem;
+  }
+}
+
+.scope-project-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.scope-permissions {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.issued-token {
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+  background: var(--color-muted);
+  color: var(--color-foreground);
+  word-break: break-all;
+}
+
+@media (width < 640px) {
+  .results-card {
+    background: transparent;
+  }
+}
+
+@media (min-width: 640px) {
+  .setting-row,
+  .scope-permissions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .setting-row {
+    gap: 1rem;
+  }
+}

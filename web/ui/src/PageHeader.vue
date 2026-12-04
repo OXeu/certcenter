@@ -3,6 +3,7 @@ import Button from '@oxeu/center-common/ui/Button.vue'
 import { navigateDocument } from '@oxeu/center-common/ui/navigation.ts'
 import NavigationLink from '@oxeu/center-common/ui/NavigationLink.vue'
 import DropdownMenu from '@oxeu/center-common/ui/DropdownMenu.vue'
+import Icon from '@oxeu/center-common/ui/Icon.vue'
 import WorkspaceShell from '@oxeu/center-common/ui/WorkspaceShell.vue'
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
 import { api } from './core.ts'
@@ -30,7 +31,7 @@ const brandIcon = {
   srcset: '/static/brand/icon-64.webp 2x, /static/brand/icon-128.webp 4x',
 }
 const themeLabel = computed(() => msg(props.theme === 'dark' ? 'theme.toLight' : 'theme.toDark'))
-const themeIcon = computed(() => (props.theme === 'dark' ? 'ri-moon-line' : 'ri-sun-line'))
+const themeIcon = computed(() => (props.theme === 'dark' ? 'moon-line' : 'sun-line'))
 
 const mode = computed(() => {
   if (props.headerOnly) return 'docs'
@@ -45,7 +46,7 @@ const navigation = computed(() => {
     links.push({
       href: homeURL.value,
       label: msg(data.certcenter ? 'cert.domains' : 'nav.projects'),
-      icon: data.certcenter ? 'ri-shield-check-line' : 'ri-folder-line',
+      icon: data.certcenter ? 'shield-check-line' : 'folder-line',
       current: data.certcenter
         ? current === 'domains' || current === 'certificates'
         : current === 'projects' || current === 'project',
@@ -56,13 +57,13 @@ const navigation = computed(() => {
       {
         href: '/dns-providers',
         label: msg('cert.dnsProviders'),
-        icon: 'ri-global-line',
+        icon: 'global-line',
         current: current === 'dns-providers',
       },
       {
         href: '/upstreams',
         label: msg('cert.upstreams'),
-        icon: 'ri-server-line',
+        icon: 'server-line',
         current: current === 'upstreams',
       },
     )
@@ -71,7 +72,7 @@ const navigation = computed(() => {
     links.push({
       href: '/settings',
       label: msg('title.settings'),
-      icon: 'ri-settings-3-line',
+      icon: 'settings-3-line',
       current: current === 'settings' || current === 'certificate-settings',
     })
   }
@@ -110,11 +111,7 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-  <NavigationLink
-    v-if="mode === 'workspace'"
-    class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:p-2"
-    href="#main"
-  >
+  <NavigationLink v-if="mode === 'workspace'" class="workspace-skip-link" href="#main">
     {{ msg('nav.skip') }}
   </NavigationLink>
   <WorkspaceShell
@@ -130,7 +127,7 @@ async function logout(): Promise<void> {
         <img
           :src="brandIcon.src"
           :srcset="brandIcon.srcset"
-          class="size-8 shrink-0 rounded-md"
+          class="workspace-brand-image"
           width="32"
           height="32"
           alt=""
@@ -147,7 +144,7 @@ async function logout(): Promise<void> {
         :icon="themeIcon"
       />
       <DropdownMenu :label="data.languageLabel" compact>
-        <template #trigger><i class="ri-global-line" aria-hidden="true"></i></template>
+        <template #trigger><Icon name="global-line" /></template>
         <Button
           v-for="language in data.languages"
           :key="language.tag"
@@ -175,12 +172,12 @@ async function logout(): Promise<void> {
               @error="avatarFailed = true"
             />
             <span v-else-if="avatarInitial" aria-hidden="true">{{ avatarInitial }}</span>
-            <i v-else class="ri-user-line" aria-hidden="true"></i>
+            <Icon v-else name="user-line" />
           </div>
         </template>
-        <div class="w-56 max-w-full">
-          <div class="flex flex-col items-center gap-2 p-3 text-center">
-            <div class="user-avatar h-10 w-10" role="img" :aria-label="identityLabel">
+        <div class="account-menu">
+          <div class="account-profile">
+            <div class="user-avatar account-avatar" role="img" :aria-label="identityLabel">
               <img
                 v-if="showAvatar"
                 :src="avatarSource"
@@ -190,12 +187,12 @@ async function logout(): Promise<void> {
                 @error="avatarFailed = true"
               />
               <span v-else-if="avatarInitial" aria-hidden="true">{{ avatarInitial }}</span>
-              <i v-else class="ri-user-line" aria-hidden="true"></i>
+              <Icon v-else name="user-line" />
             </div>
-            <p class="w-full break-words text-sm font-semibold">{{ data.me.name }}</p>
-            <p class="text-sm text-muted-foreground">{{ roleLabel }}</p>
+            <p class="account-name">{{ data.me.name }}</p>
+            <p class="account-role">{{ roleLabel }}</p>
           </div>
-          <div class="border-t border-divider pt-1">
+          <div class="account-menu-section">
             <Button
               href="/keys"
               :aria-label="msg('title.keys')"
@@ -205,7 +202,7 @@ async function logout(): Promise<void> {
               block
               align="start"
               content="icon-text"
-              icon="ri-key-2-line"
+              icon="key-2-line"
             >
               <span>{{ msg('nav.keys') }}</span>
             </Button>
@@ -218,12 +215,12 @@ async function logout(): Promise<void> {
               block
               align="start"
               content="icon-text"
-              icon="ri-group-line"
+              icon="group-line"
             >
               <span>{{ msg('nav.users') }}</span>
             </Button>
           </div>
-          <div class="mt-1 border-t border-divider pt-1">
+          <div class="account-menu-section">
             <Button
               type="button"
               data-danger-action="signOut"
@@ -239,12 +236,7 @@ async function logout(): Promise<void> {
         </div>
       </DropdownMenu>
     </template>
-    <h1
-      v-if="mode === 'workspace'"
-      id="main"
-      tabindex="-1"
-      class="break-words text-xl font-semibold tracking-tight"
-    >
+    <h1 v-if="mode === 'workspace'" id="main" tabindex="-1" class="workspace-page-title">
       {{ title }}
     </h1>
     <slot v-if="!headerOnly" />

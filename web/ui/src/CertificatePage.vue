@@ -52,7 +52,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-2">
+  <div class="page-toolbar">
     <Button :disabled="state.busy" @click="refresh" variant="secondary">
       {{ msg('common.refresh') }}
     </Button>
@@ -64,7 +64,7 @@ onUnmounted(() => {
     </Button>
   </div>
 
-  <div v-if="isDomains" class="card table-scroll p-0 max-sm:bg-transparent">
+  <div v-if="isDomains" class="card table-scroll results-card">
     <table class="table" :aria-label="msg('cert.domains')" :aria-busy="state.busy">
       <thead>
         <tr>
@@ -76,7 +76,7 @@ onUnmounted(() => {
       <tbody>
         <tr v-for="domain in state.domains" :key="domain.name">
           <td :data-label="msg('cert.domain')">
-            <NavigationLink class="font-medium hover:underline" :href="domainURL(domain.name)">
+            <NavigationLink class="result-link" :href="domainURL(domain.name)">
               {{ domain.name }}
             </NavigationLink>
           </td>
@@ -91,7 +91,7 @@ onUnmounted(() => {
   </div>
 
   <template v-if="state.detail">
-    <nav class="flex flex-wrap gap-2" :aria-label="msg('cert.certificates')">
+    <nav class="page-toolbar" :aria-label="msg('cert.certificates')">
       <Button
         v-for="tab in tabs"
         :key="tab"
@@ -104,12 +104,12 @@ onUnmounted(() => {
         {{ msg(`cert.${tab}`) }}
       </Button>
     </nav>
-    <div v-if="state.tab === 'policies'" class="grid gap-3.5">
-      <div class="space-y-1 text-sm text-muted-foreground">
+    <div v-if="state.tab === 'policies'" class="page-sections">
+      <div class="page-help">
         <p>{{ msg('cert.policyHelp') }}</p>
         <p>{{ msg('cert.upstreams') }}: {{ state.detail.upstreams.join(', ') }}</p>
       </div>
-      <div class="card table-scroll p-0 max-sm:bg-transparent">
+      <div class="card table-scroll results-card">
         <table class="table" :aria-label="msg('cert.policies')">
           <thead>
             <tr>
@@ -123,13 +123,13 @@ onUnmounted(() => {
           <tbody>
             <tr v-for="policy in policies" :key="policy.id">
               <td :data-label="msg('cert.policy')">
-                <span class="font-medium">{{ policy.id }}</span>
+                <span class="result-name">{{ policy.id }}</span>
                 <p>{{ status(policy) }}</p>
                 <span v-if="!policy.enabled" class="badge">{{ msg('cert.disabled') }}</span>
               </td>
               <td :data-label="msg('cert.names')">
                 {{ policy.names.join(', ') }}
-                <p class="text-muted-foreground">{{ providerLabel(policy.dns_provider) }}</p>
+                <p class="provider-label">{{ providerLabel(policy.dns_provider) }}</p>
               </td>
               <td class="ui-numeric" :data-label="msg('cert.expires')">{{ validity(policy) }}</td>
               <td :data-label="msg('cert.automation')">
@@ -153,13 +153,13 @@ onUnmounted(() => {
           </tbody>
         </table>
       </div>
-      <section v-if="state.detail.delegations.length" class="card space-y-3">
-        <h2 class="text-base font-semibold">{{ msg('cert.delegation') }}</h2>
-        <p class="text-sm text-muted-foreground">{{ msg('cert.delegationHelp') }}</p>
+      <section v-if="state.detail.delegations.length" class="card delegation-card">
+        <h2 class="section-title">{{ msg('cert.delegation') }}</h2>
+        <p class="page-help">{{ msg('cert.delegationHelp') }}</p>
         <p
           v-for="record in state.detail.delegations"
           :key="record.name + record.target"
-          class="break-all font-mono text-sm"
+          class="delegation-record"
         >
           {{ record.name }} CNAME {{ record.target }}
           <span class="badge">{{ delegationStatus(record) }}</span>
@@ -170,7 +170,7 @@ onUnmounted(() => {
       </section>
     </div>
 
-    <div v-if="state.tab === 'history'" class="card table-scroll p-0 max-sm:bg-transparent">
+    <div v-if="state.tab === 'history'" class="card table-scroll results-card">
       <table class="table" :aria-label="msg('cert.history')">
         <thead>
           <tr>
@@ -191,7 +191,7 @@ onUnmounted(() => {
             <td class="ui-numeric" :data-label="msg('cert.expires')">
               {{ date(certificate.not_after) }}
             </td>
-            <td class="break-all font-mono text-xs" :data-label="msg('cert.fingerprint')">
+            <td class="certificate-fingerprint" :data-label="msg('cert.fingerprint')">
               {{ certificate.fingerprint }}
             </td>
           </tr>
@@ -199,8 +199,8 @@ onUnmounted(() => {
       </table>
     </div>
 
-    <div v-if="state.tab === 'logs'" class="grid gap-3.5">
-      <div class="card table-scroll p-0 max-sm:bg-transparent">
+    <div v-if="state.tab === 'logs'" class="page-sections">
+      <div class="card table-scroll results-card">
         <table class="table" :aria-label="msg('cert.jobs')">
           <thead>
             <tr>
@@ -222,7 +222,7 @@ onUnmounted(() => {
           </tbody>
         </table>
       </div>
-      <div class="card table-scroll p-0 max-sm:bg-transparent">
+      <div class="card table-scroll results-card">
         <table class="table" :aria-label="msg('cert.logs')">
           <thead>
             <tr>

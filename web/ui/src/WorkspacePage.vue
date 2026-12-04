@@ -94,10 +94,10 @@ function scopeText(scopes: { project?: string; domain?: string; permissions: str
 onMounted(refresh)
 </script>
 <template>
-  <p v-if="data.page === 'keys'" class="text-sm text-muted-foreground">
+  <p v-if="data.page === 'keys'" class="page-help">
     {{ msg(keyDescription) }}
   </p>
-  <div class="flex flex-wrap items-center gap-2">
+  <div class="page-toolbar">
     <template v-if="data.page === 'project'">
       <Button
         v-for="tab in ['items', 'keys', 'proposals']"
@@ -145,7 +145,7 @@ onMounted(refresh)
       {{ msg('common.create') }}
     </Button>
   </div>
-  <div class="card table-scroll p-0 max-sm:bg-transparent">
+  <div class="card table-scroll results-card">
     <table class="table" :aria-label="title" :aria-busy="state.busy">
       <thead>
         <tr>
@@ -163,10 +163,10 @@ onMounted(refresh)
             <NavigationLink
               v-if="data.page === 'projects' && column === 'name'"
               :href="`/projects/${encodeURIComponent(row.slug)}`"
-              class="font-medium hover:underline"
+              class="result-link"
               >{{ row.name }}</NavigationLink
             >
-            <span v-else class="whitespace-pre-wrap wrap-anywhere">{{ cell(row, column) }}</span>
+            <span v-else class="result-value">{{ cell(row, column) }}</span>
           </td>
           <td v-if="data.canWrite || data.isAdmin" :data-label="msg('common.actions')">
             <DropdownMenu v-if="choiceEditor" :disabled="state.busy" :label="msg('common.edit')">

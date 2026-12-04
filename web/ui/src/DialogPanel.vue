@@ -35,7 +35,7 @@ function close() {
     :expand-label="msg('dialog.expand')"
     @close="close"
   >
-    <form :id="formId" class="space-y-4 pb-3" @submit.prevent="form.submit">
+    <form :id="formId" class="drawer-form" @submit.prevent="form.submit">
       <div v-for="field in visibleFields" :key="field.key" class="field">
         <label v-if="!field.choices" :for="`${formId}-${field.key}`">{{ msg(field.label) }}</label>
         <DropdownSelect
@@ -49,7 +49,7 @@ function close() {
         />
         <div
           v-else-if="field.choices"
-          class="space-y-1"
+          class="field-choices"
           role="group"
           :aria-label="msg(field.label)"
         >
@@ -91,21 +91,21 @@ function close() {
         />
         <p v-if="field.help" class="field">{{ msg(field.help) }}</p>
       </div>
-      <section v-if="form.scopes !== null" class="space-y-3">
-        <h3 class="text-sm font-medium">{{ msg('keys.scopes') }}</h3>
+      <section v-if="form.scopes !== null" class="scope-section">
+        <h3 class="scope-heading">{{ msg('keys.scopes') }}</h3>
         <p class="field">{{ msg(form.scopeHelp) }}</p>
         <fieldset
           v-for="scope in form.scopes"
           :key="scope.id"
-          class="card space-y-3"
+          class="card scope-card"
           :aria-label="msg(form.scopeLabel)"
         >
-          <div class="flex items-center gap-2">
+          <div class="scope-project-row">
             <DropdownSelect
               :id="`${formId}-scope-${scope.id}`"
               v-model="scope.project"
               @update:model-value="form.limitScope(scope)"
-              class="min-w-0 flex-1"
+              class="scope-project-select"
               :label="msg(form.scopeLabel)"
               :options="form.scopeProjects"
               :disabled="form.busy"
@@ -118,11 +118,11 @@ function close() {
               @click="form.excludeScope(scope.id)"
               variant="secondary"
               content="icon"
-              icon="ri-close-line"
+              icon="close-line"
             >
             </Button>
           </div>
-          <div class="grid gap-1 sm:grid-cols-2">
+          <div class="scope-permissions">
             <CheckboxField
               v-for="permission in form.permissionsFor(scope)"
               :key="permission.value"
@@ -145,7 +145,7 @@ function close() {
       </section>
     </form>
     <template #footer>
-      <div class="flex flex-wrap justify-end gap-2">
+      <div class="dialog-actions">
         <Button :disabled="form.busy" @click="close" variant="ghost">
           {{ msg('common.cancel') }}
         </Button>
@@ -171,15 +171,15 @@ function close() {
     <template v-if="form.token">
       <p class="field">
         {{ msg('projects.tokenIssued') }}
-        <code class="rounded-md bg-muted p-3 break-all text-foreground">{{ form.token }}</code>
+        <code class="issued-token">{{ form.token }}</code>
       </p>
-      <div class="flex justify-end">
+      <div class="dialog-actions">
         <Button :disabled="form.busy" @click="close" variant="secondary">
           {{ msg('common.close') }}
         </Button>
       </div>
     </template>
-    <form v-else class="flex flex-wrap justify-end gap-2" @submit.prevent="form.submit">
+    <form v-else class="dialog-actions" @submit.prevent="form.submit">
       <Button :disabled="form.busy" @click="close" variant="ghost">
         {{ msg('common.cancel') }}
       </Button>
