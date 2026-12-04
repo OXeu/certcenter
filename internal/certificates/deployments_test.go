@@ -2,7 +2,10 @@ package certificates
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -133,6 +136,86 @@ func TestCloudUpdateResumesWithoutUploadingAgain(t *testing.T) {
 	}
 	if cloud.uploads != 2 || cloud.updates != 3 {
 		t.Fatal("manual deploy duplicated cloud resources")
+	}
+}
+
+type tencentTestTransport func(*http.Request) (*http.Response, error)
+
+func (f tencentTestTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestTencentMissingOldCertificateCompletesDeployment(t *testing.T) {
+	s, settings, issuer, _, st := testService(t)
+	cfg := certconfig.Upstream{Kind: "tencentcloud", AccessKey: "id", SecretKey: "secret", UpdateResources: true, DeleteOld: true}
+	settings.domain.Certificates[0].Upstreams = []string{"tencent"}
+	settings.providers.Upstreams["tencent"] = cfg
+	s.Upstream = upstream.Registry{}
+
+	steps := []struct{ action, response string }{
+		{"UploadCertificate", `{"Response":{"CertificateId":"old"}}`},
+		{"UploadCertificate", `{"Response":{"CertificateId":"new"}}`},
+		{"CreateCertificateBindResourceSyncTask", `{"Response":{"Error":{"Code":"FailedOperation.CertificateNotFound","Message":"missing"},"RequestId":"gone"}}`},
+	}
+	transport := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = transport })
+	http.DefaultTransport = tencentTestTransport(func(req *http.Request) (*http.Response, error) {
+		action := req.Header.Get("X-TC-Action")
+		if len(steps) == 0 || steps[0].action != action {
+			t.Fatalf("unexpected Tencent action %q", action)
+		}
+		step := steps[0]
+		steps = steps[1:]
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(step.response)), Request: req}, nil
+	})
+
+	ctx := t.Context()
+	s.execute(ctx, issueJob(t, s, st))
+	now := time.Now()
+	issuer.material = testMaterial(t, []string{"example.com", "*.example.com"}, now.Add(-time.Minute), now.Add(90*24*time.Hour))
+	job := issueJob(t, s, st)
+	s.execute(ctx, job)
+	current, err := st.LatestCertificate(ctx, job.Domain, job.PolicyID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkpoints, err := st.CloudUpdates(ctx, current.ID)
+	if err != nil || len(checkpoints) != 1 || checkpoints[0].OldRemoteID != "old" || !checkpoints[0].Deleted {
+		t.Fatalf("expected a deleted checkpoint for the old certificate, got %+v, %v", checkpoints, err)
+	}
+	var progress upstream.UpdateProgress
+	if err := json.Unmarshal(checkpoints[0].State, &progress); err != nil {
+		t.Fatal(err)
+	}
+	if progress.Stage != "deleted" {
+		t.Fatalf("checkpoint stage = %q, want deleted", progress.Stage)
+	}
+
+	resumed, err := st.ClaimCertificateJob(ctx, "worker", time.Now().Add(time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resumed.ID != job.ID {
+		t.Fatalf("resumed job ID = %d, want %d", resumed.ID, job.ID)
+	}
+	s.execute(ctx, resumed)
+	finished, err := st.LastCertificateJob(ctx, job.Domain, job.PolicyID)
+	if err != nil || finished.Status != "succeeded" {
+		t.Fatalf("expected the deployment job to succeed, got %+v, %v", finished, err)
+	}
+	receipts, err := st.Deployments(ctx, current.ID)
+	if err != nil || len(receipts) != 1 || receipts[0].RemoteID != "new" || !deploymentComplete(receipts[0], cfg) {
+		t.Fatalf("expected a completed receipt for the new certificate, got %+v, %v", receipts, err)
+	}
+	if len(steps) != 0 {
+		t.Fatalf("Tencent action %q was not called", steps[0].action)
+	}
+
+	next := current
+	next.ID++
+	previous, err := st.PreviousDeployments(ctx, next, "tencent", upstream.Revision(cfg))
+	if err != nil || len(previous) != 1 || previous[0].RemoteID != "new" {
+		t.Fatalf("expected the next renewal to see only the new certificate, got %+v, %v", previous, err)
 	}
 }
 

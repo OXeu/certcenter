@@ -24,6 +24,10 @@ func advanceTencent(ctx context.Context, cfg certconfig.Upstream, oldID, newID s
 		req.CertificateIds, req.IsCache = []*string{&oldID}, common.Uint64Ptr(0)
 		resp, err := client.CreateCertificateBindResourceSyncTaskWithContext(ctx, req)
 		if err != nil {
+			if tencentCertificateNotFound(err) {
+				p.Stage = "deleted"
+				return p, nil
+			}
 			return p, cloudFailure("discover Tencent certificate bindings", err)
 		}
 		if resp != nil && resp.Response != nil {
@@ -58,8 +62,7 @@ func advanceTencent(ctx context.Context, cfg certconfig.Upstream, oldID, newID s
 		req.CertificateId, req.IsCheckResource = &oldID, common.BoolPtr(true)
 		resp, err := client.DeleteCertificateWithContext(ctx, req)
 		if err != nil {
-			var apiErr *tcerr.TencentCloudSDKError
-			if errors.As(err, &apiErr) && apiErr.GetCode() == "FailedOperation.CertificateNotFound" {
+			if tencentCertificateNotFound(err) {
 				p.Stage = "deleted"
 				return p, nil
 			}
@@ -81,6 +84,11 @@ func advanceTencent(ctx context.Context, cfg certconfig.Upstream, oldID, newID s
 	default:
 		return p, errors.New("unknown Tencent resource update checkpoint")
 	}
+}
+
+func tencentCertificateNotFound(err error) bool {
+	apiErr, ok := errors.AsType[*tcerr.TencentCloudSDKError](err)
+	return ok && apiErr.GetCode() == ssl.FAILEDOPERATION_CERTIFICATENOTFOUND
 }
 
 func tencentBindings(ctx context.Context, client *ssl.Client, p UpdateProgress) (UpdateProgress, error) {

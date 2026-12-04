@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -256,4 +257,73 @@ func TestTencentRetryAndAlreadyDeletedRecovery(t *testing.T) {
 	})
 	advanceStage(t, cfg, "old", "new", UpdateProgress{Stage: "retry", TaskID: "77"}, "updating")
 	advanceStage(t, cfg, "old", "new", UpdateProgress{Stage: "updated"}, "deleted")
+}
+
+func TestTencentMissingOldCertificateDuringDiscovery(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		deleteOld bool
+	}{
+		{name: "with cleanup", deleteOld: true},
+		{name: "without cleanup"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := certconfig.Upstream{Kind: "tencentcloud", AccessKey: "id", SecretKey: "secret", UpdateResources: true, DeleteOld: tc.deleteOld}
+			mockCloudSteps(t, []cloudStep{
+				{"CreateCertificateBindResourceSyncTask", `{"Response":{"Error":{"Code":"FailedOperation.CertificateNotFound","Message":"missing"},"RequestId":"gone"}}`, func(r *http.Request) {
+					var body struct {
+						CertificateIds []string
+					}
+					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+						t.Fatal(err)
+					}
+					if !slices.Equal(body.CertificateIds, []string{"old"}) {
+						t.Fatalf("discovery certificate IDs = %v, want [old]", body.CertificateIds)
+					}
+				}},
+			})
+			p := advanceStage(t, cfg, "old", "new", UpdateProgress{}, "deleted")
+			if !p.Complete(cfg.DeleteOld) || p.TaskID != "" {
+				t.Fatalf("expected a terminal checkpoint without a task, got %+v", p)
+			}
+			advanceStage(t, cfg, "old", "new", p, "deleted")
+		})
+	}
+}
+
+func TestTencentCertificateErrorsRemainFailures(t *testing.T) {
+	const missing = "FailedOperation.CertificateNotFound"
+	for _, tc := range []struct {
+		name, stage, action, operation, code string
+	}{
+		{"discovery permission", "", "CreateCertificateBindResourceSyncTask", "discover Tencent certificate bindings", "FailedOperation.NoProjectPermission"},
+		{"binding task", "discovering", "DescribeCertificateBindResourceTaskResult", "read Tencent certificate bindings", missing},
+		{"update history", "ready", "DescribeHostUpdateRecord", "recover Tencent resource update", missing},
+		{"start update", "ready", "UpdateCertificateInstance", "start Tencent resource update", missing},
+		{"update status", "updating", "DescribeHostUpdateRecordDetail", "read Tencent resource update", missing},
+		{"retry update", "retry", "UpdateCertificateRecordRetry", "retry Tencent resource update", missing},
+		{"cleanup task", "deleting", "DescribeDeleteCertificatesTaskResult", "read Tencent certificate cleanup", missing},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := certconfig.Upstream{Kind: "tencentcloud", AccessKey: "id", SecretKey: "secret", UpdateResources: true, DeleteOld: true}
+			p := UpdateProgress{Stage: tc.stage}
+			var steps []cloudStep
+			switch tc.stage {
+			case "ready":
+				p.Types = []string{"clb"}
+				if tc.action == "UpdateCertificateInstance" {
+					steps = append(steps, cloudStep{"DescribeHostUpdateRecord", `{"Response":{"TotalCount":0,"DeployRecordList":[]}}`, nil})
+				}
+			case "discovering", "updating", "retry", "deleting":
+				p.TaskID = "77"
+			}
+			response := fmt.Sprintf(`{"Response":{"Error":{"Code":%q,"Message":"certificate unavailable"},"RequestId":"failed"}}`, tc.code)
+			mockCloudSteps(t, append(steps, cloudStep{tc.action, response, nil}))
+			next, err := (Registry{}).Advance(t.Context(), cfg, "old", "new", p)
+			want := tc.operation + ": " + tc.code
+			if err == nil || err.Error() != want || next.Stage != p.Stage || next.TaskID != p.TaskID || next.Complete(cfg.DeleteOld) {
+				t.Fatalf("got checkpoint %+v and error %v, want stage %q, task %q, and error %q", next, err, p.Stage, p.TaskID, want)
+			}
+		})
+	}
 }
