@@ -1,8 +1,8 @@
 import { it, expect, vi } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent, nextTick } from 'vue'
-import { toast } from '@yusufceng1z/ding'
-import ToastViewport from '../src/ToastViewport.vue'
+import ToastViewport from '@oxeu/center-common/ui/ToastViewport.vue'
+import { useToastNotifications } from '@oxeu/center-common/ui/toast-state.ts'
 import DialogPanel from '../src/DialogPanel.vue'
 import { createForm } from '../src/forms.ts'
 import { createCopy } from '../src/i18n.ts'
@@ -10,12 +10,7 @@ import { describeError } from '../src/errors.ts'
 import { api } from '../src/core.ts'
 import { mountToasts, notify } from '../src/toast.ts'
 
-vi.mock('@yusufceng1z/ding', async (original) => ({
-  ...(await original<typeof import('@yusufceng1z/ding')>()),
-  bindToast: vi.fn(() => vi.fn()),
-}))
-
-it('shows API failure toasts above the open modal and keeps values available for retry', async () => {
+it('shows API failure toasts inside the open drawer and keeps values available for retry', async () => {
   const { msg } = createCopy('zh-CN')
   const form = createForm({
     msg,
@@ -40,7 +35,7 @@ it('shows API failure toasts above the open modal and keeps values available for
     })
     .mockResolvedValueOnce({ ok: true, status: 204 })
   vi.stubGlobal('fetch', fetchMock)
-  mountToasts('zh-CN', 'test-nonce')
+  mountToasts('zh-CN')
   const wrapper = mount(
     defineComponent({
       components: { DialogPanel, ToastViewport },
@@ -55,24 +50,25 @@ it('shows API failure toasts above the open modal and keeps values available for
       await api('/issue', { method: 'POST' })
     })
     await flushPromises()
-    await wrapper.get('form').trigger('submit')
+    wrapper.get<HTMLButtonElement>('.drawer-footer button[type="submit"]').element.click()
     await flushPromises()
     expect(form.open).toBe(true)
     expect(form.busy).toBe(false)
     expect(form.values.name).toBe('keep')
-    expect(wrapper.get('dialog .tst-viewport').text()).toContain('certificate policy is disabled')
+    const viewport = wrapper.get('dialog.drawer-panel .ui-toast-host')
+    expect(viewport.attributes('aria-label')).toBe('通知')
+    expect(viewport.get('[role="alert"]').text()).toContain('certificate policy is disabled')
+    expect(viewport.get('.ui-toast').attributes('data-tone')).toBe('error')
     expect(wrapper.get('form').text()).not.toContain('certificate policy is disabled')
-    expect(document.body.querySelectorAll('.tst-viewport')).toHaveLength(1)
-    expect(document.head.querySelector('style[data-toast]')?.getAttribute('nonce')).toBe(
-      'test-nonce',
-    )
-    await wrapper.get('form').trigger('submit')
+    expect(document.body.querySelectorAll('.ui-toast-host')).toHaveLength(1)
+    wrapper.get<HTMLButtonElement>('.drawer-footer button[type="submit"]').element.click()
     await flushPromises()
     expect(form.open).toBe(false)
     expect(wrapper.find('dialog').exists()).toBe(false)
-    expect(document.body.querySelector(':scope > .tst-viewport')).not.toBeNull()
+    expect(document.body.querySelector(':scope > .ui-toast-host')).not.toBeNull()
   } finally {
-    toast.dismiss(undefined, { immediate: true })
+    const notifications = useToastNotifications()
+    for (const item of notifications.toasts) notifications.dismiss(item.id)
     await nextTick()
     wrapper.unmount()
     vi.unstubAllGlobals()
