@@ -3,7 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vite-plus/test'
 import { mount, flushPromises } from '@vue/test-utils'
 import App from '../src/App.vue'
 import DialogPanel from '../src/DialogPanel.vue'
+import PageHeader from '../src/PageHeader.vue'
 import { createForm } from '../src/forms.ts'
+import { createCopy } from '../src/i18n.ts'
 import { createPage } from '../src/page.ts'
 import { notify, mountToasts, setToastTheme } from '../src/toast.ts'
 vi.mock('../src/toast.ts', () => ({
@@ -68,7 +70,11 @@ describe('Vue pages', () => {
     await flushPromises()
     await vi.dynamicImportSettled()
     await flushPromises()
-    expect(wrapper.get('dialog').element.open).toBe(true)
+    const drawer = wrapper.get<HTMLDialogElement>('dialog.drawer-panel')
+    expect(drawer.element.open).toBe(true)
+    expect(drawer.get<HTMLButtonElement>('footer button[type="submit"]').element.form).toBe(
+      drawer.get('form').element,
+    )
     expect(wrapper.findAll('dialog input')).toHaveLength(3)
     expect(wrapper.findAll('main input:not(dialog input)')).toHaveLength(0)
     wrapper.unmount()
@@ -90,7 +96,7 @@ describe('Vue pages', () => {
     await vi.dynamicImportSettled()
     await flushPromises()
     expect(vi.mocked(fetch).mock.calls).toHaveLength(calls)
-    expect(wrapper.get('dialog').element.open).toBe(true)
+    expect(wrapper.get<HTMLDialogElement>('dialog.dialog-panel').element.open).toBe(true)
     expect(wrapper.get('dialog button[type="submit"]').classes()).toContain('btn-danger')
     await wrapper.get('dialog button[type="button"]').trigger('click')
     expect(vi.mocked(fetch).mock.calls).toHaveLength(calls)
@@ -120,7 +126,7 @@ describe('Vue pages', () => {
     await flushPromises()
     expect(wrapper.findAll('button').some((b) => b.text() === 'Create')).toBe(false)
     expect(wrapper.find('a[href="/users"]').exists()).toBe(false)
-    await wrapper.get('button[aria-controls]').trigger('click')
+    await wrapper.get('.workspace-utilities button[aria-label="English"]').trigger('click')
     expect(wrapper.find('a[href="/language?lang=zh-CN"]').exists()).toBe(true)
     wrapper.unmount()
   })
@@ -130,6 +136,12 @@ describe('Vue pages', () => {
     })
     await vi.dynamicImportSettled()
     await flushPromises()
+    expect(wrapper.get('.workspace-shell').attributes('data-mode')).toBe('auth')
+    expect(wrapper.get('.workspace-auth-stage .auth-card').text()).toContain('Sign in')
+    expect(wrapper.find('.workspace-sidebar').exists()).toBe(false)
+    expect(wrapper.find('.workspace-auth-utilities button[aria-label="English"]').exists()).toBe(
+      true,
+    )
     expect(notify).toHaveBeenCalledWith('info', 'OAuth is not configured on this server.')
     expect(wrapper.find('a[href="/auth/login"]').exists()).toBe(false)
     wrapper.unmount()
@@ -197,7 +209,7 @@ describe('Vue pages', () => {
     await flushPromises()
     expect(wrapper.find('a[href="/keys"]').exists()).toBe(false)
     expect(wrapper.find('a[href="/users"]').exists()).toBe(false)
-    await wrapper.get('header .dropdown:last-child button').trigger('click')
+    await wrapper.get('.workspace-account button').trigger('click')
     const menu = wrapper.get('.dropdown-content')
     expect(menu.find(`.role-badge .${icon}`).exists()).toBe(true)
     expect(menu.find('a[href="/keys"]').exists()).toBe(true)
@@ -213,7 +225,7 @@ describe('Vue pages', () => {
     'puts localized admin navigation in the account menu for %s',
     async (lang, users, keys, role) => {
       const wrapper = mount(App, {
-        props: { data: { ...data, page: 'login', lang } },
+        props: { data: { ...data, lang } },
         attachTo: document.body,
       })
       const header = wrapper.get('header')
@@ -233,6 +245,41 @@ describe('Vue pages', () => {
       wrapper.unmount()
     },
   )
+  it('marks the project area current and restores the collapsed sidebar after remount', async () => {
+    const wrapper = mount(App, { props: { data } })
+    const sidebar = wrapper.get('.workspace-shell')
+    const nav = wrapper.get('.workspace-nav')
+    expect(sidebar.attributes('data-mode')).toBe('workspace')
+    expect(nav.get('[aria-current="page"]').attributes('href')).toBe('/projects')
+    await wrapper.get('button[aria-label="Collapse sidebar"]').trigger('click')
+    expect(sidebar.attributes('data-sidebar-collapsed')).toBe('true')
+    expect(wrapper.get('button[aria-label="Expand sidebar"]').attributes('aria-expanded')).toBe(
+      'false',
+    )
+    wrapper.unmount()
+    const restored = mount(App, { props: { data } })
+    await flushPromises()
+    expect(restored.get('.workspace-shell').attributes('data-sidebar-collapsed')).toBe('true')
+    restored.unmount()
+  })
+  it.each([
+    ['domains', '/domains'],
+    ['certificates', '/domains'],
+    ['dns-providers', '/dns-providers'],
+    ['upstreams', '/upstreams'],
+    ['certificate-settings', '/settings'],
+  ] as const)('marks the current link for %s', (page, path) => {
+    const wrapper = mount(PageHeader, {
+      props: {
+        data: { ...data, certcenter: true, page },
+        msg: createCopy('en').msg,
+        title: '',
+        theme: 'light',
+      },
+    })
+    expect(wrapper.get('.workspace-nav [aria-current="page"]').attributes('href')).toBe(path)
+    wrapper.unmount()
+  })
   it('blocks repeated submit and escape while saving', async () => {
     const form = createForm(createPage(data))
     let finish!: () => void

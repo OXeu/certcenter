@@ -52,7 +52,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="my-4 flex flex-wrap gap-2">
+  <div class="flex flex-wrap gap-2">
     <Button :disabled="state.busy" @click="refresh" variant="secondary">
       {{ msg('common.refresh') }}
     </Button>
@@ -64,7 +64,7 @@ onUnmounted(() => {
     </Button>
   </div>
 
-  <div v-if="isDomains" class="table-scroll">
+  <div v-if="isDomains" class="card table-scroll p-0 max-sm:bg-transparent">
     <table class="table" :aria-label="msg('cert.domains')" :aria-busy="state.busy">
       <thead>
         <tr>
@@ -75,9 +75,13 @@ onUnmounted(() => {
       </thead>
       <tbody>
         <tr v-for="domain in state.domains" :key="domain.name">
-          <td><NavigationLink :href="domainURL(domain.name)">{{ domain.name }}</NavigationLink></td>
-          <td>{{ domain.owner }}</td>
-          <td>{{ domain.count }}</td>
+          <td :data-label="msg('cert.domain')">
+            <NavigationLink class="font-medium hover:underline" :href="domainURL(domain.name)">
+              {{ domain.name }}
+            </NavigationLink>
+          </td>
+          <td :data-label="msg('cert.owner')">{{ domain.owner }}</td>
+          <td class="ui-numeric" :data-label="msg('cert.certificates')">{{ domain.count }}</td>
         </tr>
         <tr v-if="!state.domains.length">
           <td colspan="3">{{ msg('cert.emptyDomains') }}</td>
@@ -87,11 +91,12 @@ onUnmounted(() => {
   </div>
 
   <template v-if="state.detail">
-    <nav class="mb-4 flex gap-2" :aria-label="msg('cert.certificates')">
+    <nav class="flex flex-wrap gap-2" :aria-label="msg('cert.certificates')">
       <Button
         v-for="tab in tabs"
         :key="tab"
         :data-active="state.tab === tab"
+        :aria-pressed="state.tab === tab"
         @click="state.tab = tab"
         variant="ghost"
         size="sm"
@@ -99,12 +104,12 @@ onUnmounted(() => {
         {{ msg(`cert.${tab}`) }}
       </Button>
     </nav>
-    <div v-if="state.tab === 'policies'" class="space-y-4">
-      <p class="text-sm text-muted-foreground">{{ msg('cert.policyHelp') }}</p>
-      <p class="text-sm text-muted-foreground">
-        {{ msg('cert.upstreams') }}: {{ state.detail.upstreams.join(', ') }}
-      </p>
-      <div class="table-scroll">
+    <div v-if="state.tab === 'policies'" class="grid gap-3.5">
+      <div class="space-y-1 text-sm text-muted-foreground">
+        <p>{{ msg('cert.policyHelp') }}</p>
+        <p>{{ msg('cert.upstreams') }}: {{ state.detail.upstreams.join(', ') }}</p>
+      </div>
+      <div class="card table-scroll p-0 max-sm:bg-transparent">
         <table class="table" :aria-label="msg('cert.policies')">
           <thead>
             <tr>
@@ -117,21 +122,21 @@ onUnmounted(() => {
           </thead>
           <tbody>
             <tr v-for="policy in policies" :key="policy.id">
-              <td>
+              <td :data-label="msg('cert.policy')">
                 <span class="font-medium">{{ policy.id }}</span>
                 <p>{{ status(policy) }}</p>
                 <span v-if="!policy.enabled" class="badge">{{ msg('cert.disabled') }}</span>
               </td>
-              <td class="break-all">
+              <td :data-label="msg('cert.names')">
                 {{ policy.names.join(', ') }}
                 <p class="text-muted-foreground">{{ providerLabel(policy.dns_provider) }}</p>
               </td>
-              <td>{{ validity(policy) }}</td>
-              <td>
-                {{ msg('cert.autoRenew') }}: {{ yes(policy.auto_renew) }}
+              <td class="ui-numeric" :data-label="msg('cert.expires')">{{ validity(policy) }}</td>
+              <td :data-label="msg('cert.automation')">
+                <p>{{ msg('cert.autoRenew') }}: {{ yes(policy.auto_renew) }}</p>
                 <p>{{ msg('cert.autoDeploy') }}: {{ yes(policy.auto_deploy) }}</p>
               </td>
-              <td>
+              <td :data-label="msg('common.actions')">
                 <Button :disabled="state.busy" @click="editPolicy(policy)" variant="ghost">
                   {{ msg('common.edit') }}
                 </Button>
@@ -149,7 +154,7 @@ onUnmounted(() => {
         </table>
       </div>
       <section v-if="state.detail.delegations.length" class="card space-y-3">
-        <h2 class="font-medium">{{ msg('cert.delegation') }}</h2>
+        <h2 class="text-base font-semibold">{{ msg('cert.delegation') }}</h2>
         <p class="text-sm text-muted-foreground">{{ msg('cert.delegationHelp') }}</p>
         <p
           v-for="record in state.detail.delegations"
@@ -165,7 +170,7 @@ onUnmounted(() => {
       </section>
     </div>
 
-    <div v-if="state.tab === 'history'" class="table-scroll">
+    <div v-if="state.tab === 'history'" class="card table-scroll p-0 max-sm:bg-transparent">
       <table class="table" :aria-label="msg('cert.history')">
         <thead>
           <tr>
@@ -178,18 +183,24 @@ onUnmounted(() => {
         </thead>
         <tbody>
           <tr v-for="certificate in state.detail.certificates" :key="certificate.id">
-            <td>{{ certificate.policy_id }}</td>
-            <td>{{ certificate.names.join(', ') }}</td>
-            <td>{{ date(certificate.not_before) }}</td>
-            <td>{{ date(certificate.not_after) }}</td>
-            <td class="break-all font-mono text-xs">{{ certificate.fingerprint }}</td>
+            <td :data-label="msg('cert.policy')">{{ certificate.policy_id }}</td>
+            <td :data-label="msg('cert.names')">{{ certificate.names.join(', ') }}</td>
+            <td class="ui-numeric" :data-label="msg('cert.validFrom')">
+              {{ date(certificate.not_before) }}
+            </td>
+            <td class="ui-numeric" :data-label="msg('cert.expires')">
+              {{ date(certificate.not_after) }}
+            </td>
+            <td class="break-all font-mono text-xs" :data-label="msg('cert.fingerprint')">
+              {{ certificate.fingerprint }}
+            </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <div v-if="state.tab === 'logs'" class="space-y-4">
-      <div class="table-scroll">
+    <div v-if="state.tab === 'logs'" class="grid gap-3.5">
+      <div class="card table-scroll p-0 max-sm:bg-transparent">
         <table class="table" :aria-label="msg('cert.jobs')">
           <thead>
             <tr>
@@ -202,16 +213,16 @@ onUnmounted(() => {
           </thead>
           <tbody>
             <tr v-for="job in state.detail.jobs" :key="job.id">
-              <td>{{ job.id }}</td>
-              <td>{{ job.policy_id }}</td>
-              <td>{{ msg(`cert.${job.action}`) }}</td>
-              <td>{{ msg(`cert.${job.status}`) }}</td>
-              <td>{{ date(job.created_at) }}</td>
+              <td class="ui-numeric" :data-label="msg('cert.job')">{{ job.id }}</td>
+              <td :data-label="msg('cert.policy')">{{ job.policy_id }}</td>
+              <td :data-label="msg('common.actions')">{{ msg(`cert.${job.action}`) }}</td>
+              <td :data-label="msg('cert.status')">{{ msg(`cert.${job.status}`) }}</td>
+              <td class="ui-numeric" :data-label="msg('cert.time')">{{ date(job.created_at) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="table-scroll">
+      <div class="card table-scroll p-0 max-sm:bg-transparent">
         <table class="table" :aria-label="msg('cert.logs')">
           <thead>
             <tr>
@@ -224,11 +235,13 @@ onUnmounted(() => {
           </thead>
           <tbody>
             <tr v-for="event in state.detail.events" :key="event.id">
-              <td>{{ date(event.created_at) }}</td>
-              <td>{{ event.job_id }}</td>
-              <td>{{ msg(`cert.${event.stage}`) }}</td>
-              <td>{{ event.target }}</td>
-              <td class="break-all">{{ event.message }}</td>
+              <td class="ui-numeric" :data-label="msg('cert.time')">
+                {{ date(event.created_at) }}
+              </td>
+              <td class="ui-numeric" :data-label="msg('cert.job')">{{ event.job_id }}</td>
+              <td :data-label="msg('cert.stage')">{{ msg(`cert.${event.stage}`) }}</td>
+              <td :data-label="msg('cert.upstreams')">{{ event.target }}</td>
+              <td :data-label="msg('cert.message')">{{ event.message }}</td>
             </tr>
           </tbody>
         </table>

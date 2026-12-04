@@ -19,15 +19,17 @@ const addLabel = computed(() => msg(isDNS.value ? 'providers.addDNS' : 'provider
 onMounted(refresh)
 </script>
 <template>
-  <div class="my-4 flex flex-wrap gap-2">
+  <div class="flex flex-wrap gap-2">
     <Button :disabled="state.busy" @click="refresh" variant="secondary">
       {{ msg('common.refresh') }}
     </Button>
     <Button :disabled="unavailable" @click="edit()" variant="primary">{{ addLabel }}</Button>
   </div>
-  <p class="mb-4 text-sm text-muted-foreground">{{ msg('providers.help') }}</p>
-  <p v-if="isDNS" class="mb-4 text-sm text-muted-foreground">{{ msg('providers.managedHelp') }}</p>
-  <div class="table-scroll">
+  <div class="space-y-1 text-sm text-muted-foreground">
+    <p>{{ msg('providers.help') }}</p>
+    <p v-if="isDNS">{{ msg('providers.managedHelp') }}</p>
+  </div>
+  <div class="card table-scroll p-0 max-sm:bg-transparent">
     <table class="table" :aria-label="title" :aria-busy="state.busy">
       <thead>
         <tr>
@@ -38,9 +40,11 @@ onMounted(refresh)
       </thead>
       <tbody>
         <tr v-for="provider in state.providers" :key="provider.name">
-          <td>{{ provider.name }}</td>
-          <td>{{ msg(`providers.${provider.fields.kind}`) }}</td>
-          <td>
+          <td class="font-medium" :data-label="msg('providers.name')">{{ provider.name }}</td>
+          <td :data-label="msg('providers.kind')">
+            {{ msg(`providers.${provider.fields.kind}`) }}
+          </td>
+          <td :data-label="msg('common.actions')">
             <Button
               v-if="editable(provider)"
               :disabled="state.busy"

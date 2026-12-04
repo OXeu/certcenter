@@ -94,15 +94,16 @@ function scopeText(scopes: { project?: string; domain?: string; permissions: str
 onMounted(refresh)
 </script>
 <template>
-  <p v-if="data.page === 'keys'" class="mt-2 text-sm text-muted-foreground">
+  <p v-if="data.page === 'keys'" class="text-sm text-muted-foreground">
     {{ msg(keyDescription) }}
   </p>
-  <div class="flex flex-wrap gap-2 my-4">
+  <div class="flex flex-wrap items-center gap-2">
     <template v-if="data.page === 'project'">
       <Button
         v-for="tab in ['items', 'keys', 'proposals']"
         :key="tab"
         :data-active="state.tab === tab"
+        :aria-pressed="state.tab === tab"
         :disabled="state.busy"
         @click="select(tab)"
         variant="ghost"
@@ -144,7 +145,7 @@ onMounted(refresh)
       {{ msg('common.create') }}
     </Button>
   </div>
-  <div class="table-scroll">
+  <div class="card table-scroll p-0 max-sm:bg-transparent">
     <table class="table" :aria-label="title" :aria-busy="state.busy">
       <thead>
         <tr>
@@ -162,9 +163,10 @@ onMounted(refresh)
             <NavigationLink
               v-if="data.page === 'projects' && column === 'name'"
               :href="`/projects/${encodeURIComponent(row.slug)}`"
+              class="font-medium hover:underline"
               >{{ row.name }}</NavigationLink
             >
-            <span v-else class="whitespace-pre-wrap break-all">{{ cell(row, column) }}</span>
+            <span v-else class="whitespace-pre-wrap wrap-anywhere">{{ cell(row, column) }}</span>
           </td>
           <td v-if="data.canWrite || data.isAdmin" :data-label="msg('common.actions')">
             <DropdownMenu v-if="choiceEditor" :disabled="state.busy" :label="msg('common.edit')">

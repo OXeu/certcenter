@@ -46,7 +46,6 @@ function header(lang = 'en') {
       data: { ...data, lang },
       msg: createCopy(lang).msg,
       title: 'Sign in',
-      subtitle: '',
       theme: 'light',
       headerOnly: true,
     },
@@ -68,11 +67,12 @@ describe('sign-out confirmation', () => {
     ['zh-CN', '退出登录: Reader'],
   ])('requires confirmation and allows cancellation in %s', async (lang, title) => {
     const wrapper = header(lang)
+    expect(wrapper.get('.workspace-shell').attributes('data-mode')).toBe('docs')
     expect(wrapper.find('[data-danger-action="signOut"]').exists()).toBe(false)
     await requestSignOut(wrapper)
-    const dialog = wrapper.get('dialog')
+    const dialog = wrapper.get<HTMLDialogElement>('dialog.dialog-panel')
     expect(dialog.element.open).toBe(true)
-    expect(dialog.attributes('aria-label')).toBe(title)
+    expect(dialog.get('.dialog-heading').text()).toBe(title)
     expect(dialog.get('button[type="submit"]').classes()).toContain('btn-danger')
     expect(fetch).not.toHaveBeenCalled()
     await dialog.get('button[type="button"]').trigger('click')

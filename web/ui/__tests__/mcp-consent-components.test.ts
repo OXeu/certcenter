@@ -52,7 +52,7 @@ it('requires confirmation and submits a CSRF-bound consent exactly once while bu
   expect(fetchMock).not.toHaveBeenCalled()
   await wrapper.get('button.btn-primary').trigger('click')
   await flushPromises()
-  expect(wrapper.get('dialog').element.open).toBe(true)
+  expect(wrapper.get<HTMLDialogElement>('dialog.dialog-panel').element.open).toBe(true)
   await wrapper.get('dialog form').trigger('submit')
   await wrapper.get('dialog form').trigger('submit')
   await wrapper.get('dialog').trigger('cancel')
