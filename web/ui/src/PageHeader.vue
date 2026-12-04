@@ -83,10 +83,6 @@ const showAvatar = computed(() => Boolean(avatarSource.value) && !avatarFailed.v
 watch(avatarSource, () => {
   avatarFailed.value = false
 })
-const roleIcon = computed(() => {
-  if (data.me?.role === 'admin') return 'ri-vip-crown-line'
-  return 'ri-eye-line'
-})
 const avatarInitial = computed(() => {
   const name = data.me?.name.trim() || data.me?.email || ''
   return Array.from(name)[0]?.toLocaleUpperCase() ?? ''
@@ -167,7 +163,7 @@ async function logout(): Promise<void> {
       </DropdownMenu>
     </template>
     <template v-if="data.loggedIn && data.me" #account>
-      <DropdownMenu ref="userMenu" :label="identityLabel" compact>
+      <DropdownMenu ref="userMenu" :label="identityLabel" :trigger-label="data.me.name" block>
         <template #trigger>
           <div class="user-avatar" role="img" :aria-label="identityLabel">
             <img
@@ -197,12 +193,7 @@ async function logout(): Promise<void> {
               <i v-else class="ri-user-line" aria-hidden="true"></i>
             </div>
             <p class="w-full break-words text-sm font-semibold">{{ data.me.name }}</p>
-            <div class="flex items-center justify-center gap-2">
-              <span class="badge role-badge" :data-role="data.me.role" aria-hidden="true">
-                <i :class="roleIcon" aria-hidden="true"></i>
-              </span>
-              <p class="text-sm text-muted-foreground">{{ roleLabel }}</p>
-            </div>
+            <p class="text-sm text-muted-foreground">{{ roleLabel }}</p>
           </div>
           <div class="border-t border-divider pt-1">
             <Button

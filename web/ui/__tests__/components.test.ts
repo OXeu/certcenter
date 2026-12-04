@@ -182,11 +182,15 @@ describe('Vue pages', () => {
     })
     await vi.dynamicImportSettled()
     await flushPromises()
-    const avatar = wrapper.get('.user-avatar')
+    const trigger = wrapper.get('.workspace-account .dropdown-block > button')
+    expect(trigger.classes()).toContain('btn-block')
+    expect(trigger.get('.btn-label').text()).toBe('Admin')
+    expect(trigger.attributes('aria-label')).toBe('Admin Admin')
+    const avatar = trigger.get('.user-avatar')
     expect(avatar.attributes('aria-label')).toBe('Admin Admin')
     expect(avatar.get('img').attributes('src')).toBe('https://images.example.com/avatar.png')
     expect(avatar.get('img').attributes('referrerpolicy')).toBe('no-referrer')
-    await wrapper.get('button[aria-label="Admin Admin"]').trigger('click')
+    await trigger.trigger('click')
     const menu = wrapper.get('.dropdown-content')
     expect(menu.get('.user-avatar img').attributes('src')).toBe(
       'https://images.example.com/avatar.png',
@@ -199,9 +203,9 @@ describe('Vue pages', () => {
     wrapper.unmount()
   })
   it.each([
-    ['admin', 'ri-vip-crown-line'],
-    ['user', 'ri-eye-line'],
-  ])('shows the %s badge and limits account links to admins', async (role, icon) => {
+    ['admin', 'Admin'],
+    ['user', 'User'],
+  ])('shows the %s role as text and limits account links to admins', async (role, label) => {
     const wrapper = mount(App, {
       props: { data: { ...data, isAdmin: role === 'admin', me: { ...data.me!, role } } },
     })
@@ -211,7 +215,8 @@ describe('Vue pages', () => {
     expect(wrapper.find('a[href="/users"]').exists()).toBe(false)
     await wrapper.get('.workspace-account button').trigger('click')
     const menu = wrapper.get('.dropdown-content')
-    expect(menu.find(`.role-badge .${icon}`).exists()).toBe(true)
+    expect(menu.get('.text-muted-foreground').text()).toBe(label)
+    expect(menu.find('.role-badge').exists()).toBe(false)
     expect(menu.find('a[href="/keys"]').exists()).toBe(true)
     expect(menu.find('a[href="/users"]').exists()).toBe(role === 'admin')
     expect(menu.find('button[aria-controls]').exists()).toBe(false)
