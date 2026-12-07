@@ -157,7 +157,9 @@ func (s *Store) RefreshOAuthToken(ctx context.Context, hash, clientID, resource 
 			return err
 		}
 		token.Family, token.UserID, token.ClientID, token.Resource, token.Scope = previous.Family, previous.UserID, previous.ClientID, previous.Resource, previous.Scope
-		token.RefreshExpiresAt = previous.RefreshExpiresAt
+		if token.RefreshExpiresAt.IsZero() {
+			token.RefreshExpiresAt = time.Now().UTC().Add(90 * 24 * time.Hour)
+		}
 		return tx.CreateOAuthToken(ctx, *token)
 	})
 	if err != nil {

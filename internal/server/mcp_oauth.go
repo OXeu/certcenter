@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -18,6 +19,30 @@ import (
 )
 
 const mcpScope = "mcp"
+
+func validMCPScope(raw string) bool {
+	if raw == "" {
+		return true
+	}
+	var mcp, offline bool
+	for scope := range strings.SplitSeq(raw, " ") {
+		switch scope {
+		case mcpScope:
+			if mcp {
+				return false
+			}
+			mcp = true
+		case "offline_access":
+			if offline {
+				return false
+			}
+			offline = true
+		default:
+			return false
+		}
+	}
+	return mcp
+}
 
 func credentialHash(value string) string {
 	digest := sha256.Sum256([]byte(value))
@@ -39,12 +64,12 @@ func (s *Server) mountMCPOAuth(r *gin.Engine) {
 }
 
 func (s *Server) mcpResourceMetadata(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"resource": s.mcpResource(), "authorization_servers": []string{s.oauthIssuer()}, "scopes_supported": []string{mcpScope}, "bearer_methods_supported": []string{"header"}})
+	c.JSON(http.StatusOK, gin.H{"resource": s.mcpResource(), "authorization_servers": []string{s.oauthIssuer()}, "scopes_supported": []string{mcpScope, "offline_access"}, "bearer_methods_supported": []string{"header"}})
 }
 
 func (s *Server) mcpAuthorizationMetadata(c *gin.Context) {
 	issuer := s.oauthIssuer()
-	c.JSON(http.StatusOK, gin.H{"issuer": issuer, "authorization_endpoint": issuer + "/oauth/authorize", "token_endpoint": issuer + "/oauth/token", "registration_endpoint": issuer + "/oauth/register", "revocation_endpoint": issuer + "/oauth/revoke", "response_types_supported": []string{"code"}, "grant_types_supported": []string{"authorization_code", "refresh_token"}, "token_endpoint_auth_methods_supported": []string{"none"}, "code_challenge_methods_supported": []string{"S256"}, "scopes_supported": []string{mcpScope}})
+	c.JSON(http.StatusOK, gin.H{"issuer": issuer, "authorization_endpoint": issuer + "/oauth/authorize", "token_endpoint": issuer + "/oauth/token", "registration_endpoint": issuer + "/oauth/register", "revocation_endpoint": issuer + "/oauth/revoke", "response_types_supported": []string{"code"}, "grant_types_supported": []string{"authorization_code", "refresh_token"}, "token_endpoint_auth_methods_supported": []string{"none"}, "code_challenge_methods_supported": []string{"S256"}, "scopes_supported": []string{mcpScope, "offline_access"}})
 }
 
 func oauthError(c *gin.Context, status int, code string) {
@@ -143,11 +168,11 @@ func (s *Server) mcpAuthorize(c *gin.Context) {
 		oauthError(c, 400, "invalid_target")
 		return
 	}
-	if q.Get("scope") != "" && q.Get("scope") != mcpScope {
+	if !validMCPScope(q.Get("scope")) {
 		oauthError(c, 400, "invalid_scope")
 		return
 	}
-	request := store.OAuthAuthorization{ID: rand.Text(), ClientID: client.ID, RedirectURI: q.Get("redirect_uri"), Resource: s.mcpResource(), Scope: mcpScope, State: q.Get("state"), Challenge: q.Get("code_challenge"), Status: "login", ExpiresAt: time.Now().UTC().Add(10 * time.Minute)}
+	request := store.OAuthAuthorization{ID: rand.Text(), ClientID: client.ID, RedirectURI: q.Get("redirect_uri"), Resource: s.mcpResource(), Scope: cmp.Or(q.Get("scope"), mcpScope), State: q.Get("state"), Challenge: q.Get("code_challenge"), Status: "login", ExpiresAt: time.Now().UTC().Add(10 * time.Minute)}
 	id, ok := auth.FromContext(c.Request.Context())
 	if !ok || id.User == nil {
 		if s.oauth == nil {
@@ -259,16 +284,18 @@ func (s *Server) mcpToken(c *gin.Context) {
 		oauthError(c, 400, "invalid_client")
 		return
 	}
-	if form.Get("resource") != s.mcpResource() {
+	resource := form.Get("resource")
+	if resource != s.mcpResource() && (form.Get("grant_type") != "refresh_token" || resource != "") {
 		oauthError(c, 400, "invalid_target")
 		return
 	}
-	if scope := form.Get("scope"); scope != "" && scope != mcpScope {
+	if !validMCPScope(form.Get("scope")) {
 		oauthError(c, 400, "invalid_scope")
 		return
 	}
 	access, refresh := rand.Text(), rand.Text()
-	token := store.OAuthToken{AccessHash: credentialHash(access), RefreshHash: credentialHash(refresh), AccessExpiresAt: time.Now().UTC().Add(time.Hour), RefreshExpiresAt: time.Now().UTC().Add(30 * 24 * time.Hour)}
+	now := time.Now().UTC()
+	token := store.OAuthToken{AccessHash: credentialHash(access), RefreshHash: credentialHash(refresh), AccessExpiresAt: now.Add(30 * 24 * time.Hour), RefreshExpiresAt: now.Add(90 * 24 * time.Hour)}
 	var err error
 	switch form.Get("grant_type") {
 	case "authorization_code":
@@ -280,7 +307,7 @@ func (s *Server) mcpToken(c *gin.Context) {
 		hash := sha256.Sum256([]byte(verifier))
 		err = s.store.ExchangeOAuthCode(c.Request.Context(), credentialHash(form.Get("code")), form.Get("client_id"), form.Get("redirect_uri"), form.Get("resource"), base64.RawURLEncoding.EncodeToString(hash[:]), &token)
 	case "refresh_token":
-		err = s.store.RefreshOAuthToken(c.Request.Context(), credentialHash(form.Get("refresh_token")), form.Get("client_id"), form.Get("resource"), &token)
+		err = s.store.RefreshOAuthToken(c.Request.Context(), credentialHash(form.Get("refresh_token")), form.Get("client_id"), s.mcpResource(), &token)
 	default:
 		oauthError(c, 400, "unsupported_grant_type")
 		return
@@ -294,7 +321,7 @@ func (s *Server) mcpToken(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "no-store")
 	c.Header("Pragma", "no-cache")
-	c.JSON(http.StatusOK, gin.H{"access_token": access, "token_type": "Bearer", "expires_in": 3600, "refresh_token": refresh, "scope": token.Scope})
+	c.JSON(http.StatusOK, gin.H{"access_token": access, "token_type": "Bearer", "expires_in": 2592000, "refresh_token": refresh, "scope": token.Scope})
 }
 
 func (s *Server) mcpRevoke(c *gin.Context) {
